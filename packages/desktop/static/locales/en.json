@@ -1312,12 +1312,7 @@
       "title": "Drag to resize · double-click to reset",
       "min": "Minimum {px}px",
       "max": "Maximum 60%",
-      "editor": "Keeping {px}px for the document",
-      "snap": {
-        "third": "⅓",
-        "half": "½",
-        "default": "Default"
-      }
+      "editor": "Keeping {px}px for the document"
     },
     "label": "Right panel",
     "collapse": "Collapse the right panel",

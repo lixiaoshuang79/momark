@@ -1809,7 +1809,8 @@ const scrollToCordsInner = (y: number) => {
   if (y > maxScrollHeight) {
     const editorId = container.firstElementChild as HTMLElement | null
     if (editorId) {
-      editorId.style.paddingBottom = `${y - maxScrollHeight + 100}px` // 100px is the default editor padding
+      // 多补 24px 余量：滚动位置按整像素落定，贴边写容易被子像素误差夹回。
+      editorId.style.paddingBottom = `${y - maxScrollHeight + 24}px`
       // attach a resize observer so we know when to remove the padding when it is of the "correct" height
       resizeObserverForEditor.observe(editorId)
     }
@@ -2406,8 +2407,10 @@ const handleResetPaddingBottom = () => {
     container.scrollHeight - container.clientHeight - parseFloat(firstChild.style.paddingBottom)
 
   if (currentFile.value && newScollableHeightWithoutPadding > currentFile.value.scrollTop) {
-    container.style.paddingBottom = ''
-    resizeObserverForEditor.unobserve(firstChild) // unobserve #ag-editor-id since we have removed the padding
+    // 补的 padding 挂在 firstChild（.mu-container）上，必须从同一元素清掉：
+    // 清 container 会留下这块临时空白，文档变长后也永远不消失。
+    firstChild.style.paddingBottom = ''
+    resizeObserverForEditor.unobserve(firstChild)
   }
 }
 
@@ -2959,7 +2962,11 @@ onBeforeUnmount(() => {
 
 .editor-component .mu-container {
   padding-top: 20px;
-  padding-bottom: 100vh;
+  /* 文末内边距一律归零（用户实报：底部留白会整段变成可滚动空白，短文档里能占掉
+     半屏，标题轨进度也要滚到底才 100%）。这里同时盖掉引擎 .mu-container 默认的
+     100px 与旧引擎沿用的 100vh 滚动缓冲；打字机模式的缓冲由下方
+     `.typewriter .editor-component` 自己的上下 padding 承担。 */
+  padding-bottom: 0;
 }
 
 .typewriter .editor-component {

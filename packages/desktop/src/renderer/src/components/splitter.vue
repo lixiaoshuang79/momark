@@ -1,7 +1,8 @@
 <template>
   <!-- 右侧栏分隔线（feat/right-panel-redesign，DESIGN-NOTES §1「分隔线交互」）：
-       9px 热区、视觉 1px；悬停 100ms 后 2px 墨蓝线；拖动时读数气泡 + ⅓/½/默认
-       吸附线；越过上下限有阻尼、变警示色，松手回弹。双击恢复默认，键盘可调。 -->
+       9px 热区、视觉 1px；悬停 100ms 后 2px 墨蓝线；拖动时读数气泡；10px 内
+       吸附 ⅓ / ½ / 默认档位（不画参考线）；越过上下限有阻尼、变警示色，松手
+       回弹。双击恢复默认，键盘可调。 -->
   <div
     ref="splitterEl"
     class="splitter"
@@ -23,17 +24,6 @@
     <i class="sp-line" />
     <span class="sp-chip">{{ chipText }}</span>
   </div>
-  <div class="splitter-snaps" :class="{ show: dragging }" aria-hidden="true">
-    <i
-      v-for="line of lines"
-      :key="line.id"
-      class="sp-snap"
-      :class="{ hit: readout.snapped === line.id }"
-      :style="{ right: `${line.px}px` }"
-    >
-      <b>{{ snapLabel(line.id) }}</b>
-    </i>
-  </div>
 </template>
 
 <script setup lang="ts">
@@ -48,9 +38,7 @@ import {
   PANEL_LIMITS,
   clampWidth,
   dragWidth,
-  snapLines,
-  type LimitReason,
-  type SnapId
+  type LimitReason
 } from '@/store/panelGeometry'
 
 const splitStore = useSplitStore()
@@ -60,20 +48,16 @@ const { panelWidthPx, panelOverlay, panelAvail, panelKind, geometry } = storeToR
 const splitterEl = ref<HTMLElement | null>(null)
 const dragging = ref(false)
 const kbdActive = ref(false)
-const readout = ref<{ snapped: SnapId | null; limit: LimitReason; settle: number }>({
-  snapped: null,
+const readout = ref<{ limit: LimitReason; settle: number }>({
   limit: null,
   settle: 0
 })
 
-const lines = computed(() => snapLines(panelAvail.value, panelKind.value, geometry.value))
-
-const snapLabel = (id: SnapId): string => t(`rightPanel.divider.snap.${id}`)
-
 const chipText = computed(() => {
   const { limit } = readout.value
-  if (dragging.value && limit === 'min')
+  if (dragging.value && limit === 'min') {
     return t('rightPanel.divider.min', { px: geometry.value.min })
+  }
   if (dragging.value && limit === 'max') return t('rightPanel.divider.max')
   if (dragging.value && limit === 'editor') {
     return t('rightPanel.divider.editor', { px: PANEL_LIMITS.editorMin })
@@ -94,7 +78,7 @@ const onPointerDown = (event: PointerEvent): void => {
   originRight = winBody.getBoundingClientRect().right
   dragging.value = true
   splitStore.draggingSplit = true
-  readout.value = { snapped: null, limit: null, settle: panelWidthPx.value }
+  readout.value = { limit: null, settle: panelWidthPx.value }
   const el = splitterEl.value
   el?.setPointerCapture?.(event.pointerId)
   event.preventDefault()
@@ -111,7 +95,7 @@ const onPointerMove = (event: PointerEvent): void => {
     panelKind.value,
     geometry.value
   )
-  readout.value = { snapped: result.snapped, limit: result.limit, settle: result.settle }
+  readout.value = { limit: result.limit, settle: result.settle }
   workspaceStore.SET_PANEL_DRAG_WIDTH(result.px)
 }
 
@@ -129,7 +113,7 @@ const onPointerUp = (): void => {
   // 先放开 draggingSplit（恢复宽度过渡），再落定：越界时面板会用 380ms 回弹到边界。
   splitStore.draggingSplit = false
   const settle = readout.value.settle || panelWidthPx.value
-  readout.value = { snapped: null, limit: null, settle }
+  readout.value = { limit: null, settle }
   workspaceStore.COMMIT_PANEL_WIDTH(settle)
 }
 

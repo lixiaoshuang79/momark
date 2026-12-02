@@ -1314,12 +1314,7 @@
       "title": "拖动调整宽度 · 双击恢复默认",
       "min": "最小 {px}px",
       "max": "最大 60%",
-      "editor": "为正文保留 {px}px",
-      "snap": {
-        "third": "⅓",
-        "half": "½",
-        "default": "默认"
-      }
+      "editor": "为正文保留 {px}px"
     },
     "label": "右侧栏",
     "collapse": "收起右侧栏",

@@ -97,7 +97,7 @@ export interface SnapLine {
   px: number
 }
 
-/** ⅓ / ½ / 默认 三条吸附参考线（只保留落在上下限之内的）。 */
+/** ⅓ / ½ / 默认 三个吸附档位（只保留落在上下限之内的；拖动参考线）。 */
 export const snapLines = (avail: number, kind: PanelKind, bounds: PanelBounds): SnapLine[] => {
   const lines: SnapLine[] = [
     { id: 'third', px: Math.round(avail / 3) },

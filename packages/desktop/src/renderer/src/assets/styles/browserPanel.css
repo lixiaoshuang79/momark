@@ -45,7 +45,8 @@
      round16（用户反馈「文档开头水平线低、上方空一大块」）：顶部内边距
      48px → 12px，标题贴紧工具区，分屏下不浪费首屏高度。 */
   max-width: none;
-  padding: 12px 0 100px 2.5%;
+  /* 底部不留可滚动空白（与主编辑器同一口径，2026-12-02）。 */
+  padding: 12px 0 0 2.5%;
 }
 
 /* feat/right-panel-redesign：分隔线改为盖在面板左缘上的 9px 热区（不再占
@@ -125,38 +126,6 @@
   opacity: 1;
   transform: none;
 }
-.splitter-snaps {
-  position: absolute;
-  inset: 0;
-  z-index: 29;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-.splitter-snaps.show {
-  opacity: 1;
-}
-.splitter-snaps .sp-snap {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  border-left: 1px dashed var(--line-strong);
-}
-.splitter-snaps .sp-snap b {
-  position: absolute;
-  top: 8px;
-  left: 4px;
-  font: 500 10px/1 var(--font-mono);
-  color: var(--faint);
-}
-.splitter-snaps .sp-snap.hit {
-  border-left-color: var(--accent);
-}
-.splitter-snaps .sp-snap.hit b {
-  color: var(--accent);
-}
-
 /* ── 标签拖入投放区（右 38% 宽，无需预先打开右栏）── */
 .split-drop-zone {
   position: absolute;
