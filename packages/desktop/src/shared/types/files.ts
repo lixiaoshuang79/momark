@@ -35,6 +35,16 @@ export interface HtmlFileDocument {
   html: string
 }
 
+/**
+ * 打开文件的附加意图，经 `app-open-file-by-id` 传给窗口。
+ *
+ * `forceNewHtmlTab`：目标 .html 即使已作为标签打开也再建一个只读标签。md 正文
+ * 里的链接用它——用户点链接要的是「另开一页」，切走当前文档看起来像被顶替。
+ */
+export interface OpenFileOptions {
+  forceNewHtmlTab?: boolean
+}
+
 export interface FileHistory {
   stack: HistoryStackEntry[]
   index: number

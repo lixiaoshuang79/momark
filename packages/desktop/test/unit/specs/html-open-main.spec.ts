@@ -120,7 +120,7 @@ describe('EditorWindow.openTabs', () => {
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2))
 
     expect(send).toHaveBeenCalledWith('mt::open-new-tab', mdDoc, {}, true)
-    expect(send).toHaveBeenCalledWith('mt::open-html-tab', htmlDoc, false)
+    expect(send).toHaveBeenCalledWith('mt::open-html-tab', htmlDoc, false, false)
     expect(loadMarkdownFile).toHaveBeenCalledTimes(1)
     expect(readHtmlFileOrNotify).toHaveBeenCalledWith(win.browserWindow, '/p/proto.html')
     expect(state._openedFiles).toEqual(expect.arrayContaining(['/p/prd.md', '/p/proto.html']))
@@ -138,6 +138,20 @@ describe('EditorWindow.openTabs', () => {
     win.openTabsFromPaths(['/p/proto.html'])
     expect(send).toHaveBeenCalledWith('mt::switch-tab-by-file_path', '/p/proto.html')
     expect(readHtmlFileOrNotify).not.toHaveBeenCalled()
+  })
+
+  it('forceNewHtmlTab reads the file again and opens a second tab', async () => {
+    readHtmlFileOrNotify.mockResolvedValue(htmlDoc)
+    const { win, state, send } = makeWindow(WindowLifecycle.READY)
+    state._openedFiles.push('/p/proto.html')
+
+    win.openTab('/p/proto.html', {}, true, { forceNewHtmlTab: true })
+
+    await vi.waitFor(() =>
+      expect(send).toHaveBeenCalledWith('mt::open-html-tab', htmlDoc, true, true)
+    )
+    expect(readHtmlFileOrNotify).toHaveBeenCalledWith(win.browserWindow, '/p/proto.html')
+    expect(send).not.toHaveBeenCalledWith('mt::switch-tab-by-file_path', '/p/proto.html')
   })
 
   it('an unreadable html file opens nothing (main already notified)', async () => {

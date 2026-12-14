@@ -344,7 +344,8 @@ export interface IpcMainEventChannels {
   'mt::new-untitled-tab': [selected?: boolean, markdown?: string]
   'mt::open-directory': [directoryPath: string]
   // 打开本地 .html：渲染层建只读 html 文档标签（与 md 标签同一套标签栏/分屏）。
-  'mt::open-html-tab': [doc: HtmlFileDocument, selected: boolean]
+  // forceNew：同一路径已开也再建一个标签（md 正文链接的「另开一页」语义）。
+  'mt::open-html-tab': [doc: HtmlFileDocument, selected: boolean, forceNew?: boolean]
   'mt::open-new-tab': [
     markdownDocument: MarkdownDocument | null,
     options?: TabOptions,

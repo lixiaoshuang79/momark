@@ -137,7 +137,9 @@ dev 形态没压缩、走 vite 开发服务器，打包形态只会更快。
 .html 文件作为**只读文档标签**打开：和 md 标签在同一条标签栏里，可切换、可关闭、可拖进右侧分屏。
 标签不可编辑、不会变成「未保存」，保存 / 另存为 / 导出 / 重命名对它不生效。所有入口都走主进程同一条
 `EditorWindow.openTabs`：按扩展名分流，md 建编辑标签，html 读盘后发 `mt::open-html-tab` 建只读标签；
-两者共用去重（同一路径只开一个标签，再开就切过去）、文件监视与「最近文件」登记。
+两者共用去重（同一路径只开一个标签，再开就切过去）、文件监视与「最近文件」登记。唯一例外是
+md 正文里的本地 .html 链接：每次点击都新建一个只读标签（同路径已开也再开一个），点击的语义是
+「另开一页」，切走当前文档会看起来像被原型页顶替。
 
 | 入口                                                            | 行为                                                         |
 | --------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -228,4 +230,5 @@ html 标签右下角（悬停显示）的控制条：`− 100% +` 缩放，加�
 | `desktop/test/unit/specs/html-open-main.spec.ts`                             | `normalizeDocumentPath` 接受目录 / md / html；`EditorWindow.openTabs` 按扩展名分流、去重、读不到不开、窗口就绪前排队；文件监视对 html 只通知不读内容、目录树不收 html                                                                      |
 | `desktop/test/unit/specs/html-tab-view.spec.ts`                              | 换标签 / 重新载入都换 iframe key、key 绑在 `sandbox="allow-scripts"` 的帧上、快照没有文件操作、极速模式不建帧                                                                                                                              |
 | `desktop/test/unit/specs/tab-labels.spec.ts`                                 | 同名标签按最短上级目录区分（含 Windows 分隔符）、无路径同名按序号                                                                                                                                                                          |
+| `desktop/test/e2e/local-html-link-new-tab.spec.ts`                           | md 正文里的本地 .html 链接每次点击新建只读标签（合成 fixture 默认跑；设 `MOMARK_REAL_PRD` 用真实 931KB 单文件原型跑），PRD 标签保留、不被切走或顶替                                                                                        |
 | `desktop/test/unit/specs/export-heavy-html-blocks.spec.ts`                   | 图片导出：轻量截图 + 重量说明；HTML 导出：两个活帧按文档顺序；只有重量块时也处理；不含脚本的重量块原样                                                                                                                                     |

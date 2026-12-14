@@ -12,7 +12,7 @@ import { showEditorContextMenu } from '../contextMenu/editor'
 import { readHtmlFileOrNotify } from '../filesystem/htmlFile'
 import { loadMarkdownFile } from '../filesystem/markdown'
 import { switchLanguage } from '../spellchecker'
-import type { HtmlFileDocument } from '@shared/types/files'
+import type { HtmlFileDocument, OpenFileOptions } from '@shared/types/files'
 import fs from 'fs'
 
 type RawMarkdownDocument = Awaited<ReturnType<typeof loadMarkdownFile>>
@@ -26,7 +26,7 @@ type PendingFile =
       options: Record<string, unknown>
       selected: boolean
     }
-  | { kind: 'html'; doc: HtmlFileDocument; selected: boolean }
+  | { kind: 'html'; doc: HtmlFileDocument; selected: boolean; forceNew: boolean }
 
 interface BufferStoreInfo {
   id: string
@@ -307,10 +307,15 @@ class EditorWindow extends BaseWindow {
   /**
    * Open a new tab from a markdown file.
    */
-  openTab(filePath: string, options: Record<string, unknown> = {}, selected: boolean = true): void {
+  openTab(
+    filePath: string,
+    options: Record<string, unknown> = {},
+    selected: boolean = true,
+    openOptions?: OpenFileOptions
+  ): void {
     // TODO: Don't allow new files if quitting.
     if (this.lifecycle === WindowLifecycle.QUITTED) return
-    this.openTabs([{ filePath, options, selected }])
+    this.openTabs([{ filePath, options, selected, forceNewHtmlTab: openOptions?.forceNewHtmlTab }])
   }
 
   /**
@@ -328,7 +333,12 @@ class EditorWindow extends BaseWindow {
    * Open new tabs from markdown or HTML files with options for editor window.
    */
   openTabs(
-    fileList: { filePath: string; selected: boolean; options: Record<string, unknown> }[]
+    fileList: {
+      filePath: string
+      selected: boolean
+      options: Record<string, unknown>
+      forceNewHtmlTab?: boolean
+    }[]
   ): void {
     // TODO: Don't allow new files if quitting.
     if (this.lifecycle === WindowLifecycle.QUITTED) return
@@ -339,8 +349,11 @@ class EditorWindow extends BaseWindow {
     const { autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings } =
       preferences.getAll()
 
-    for (const { filePath, options, selected } of fileList) {
-      if (this._openedFiles!.includes(filePath)) {
+    for (const { filePath, options, selected, forceNewHtmlTab } of fileList) {
+      // 只有「正文链接 + .html 目标」跳过已开去重（每次点都另开一页）；
+      // md 链接仍按原语义切到已打开的标签，避免多余读盘。
+      const skipOpenedDedupe = !!forceNewHtmlTab && hasHtmlExtension(filePath)
+      if (this._openedFiles!.includes(filePath) && !skipOpenedDedupe) {
         // File is already opened - avoid opening it again so we dont have duplicate watchers
         browserWindow!.webContents.send('mt::switch-tab-by-file_path', filePath)
         continue
@@ -348,7 +361,7 @@ class EditorWindow extends BaseWindow {
       if (hasHtmlExtension(filePath)) {
         readHtmlFileOrNotify(browserWindow, filePath).then((doc) => {
           if (!doc) return
-          this._openOrQueue({ kind: 'html', doc, selected })
+          this._openOrQueue({ kind: 'html', doc, selected, forceNew: !!forceNewHtmlTab })
         })
         continue
       }
@@ -564,7 +577,7 @@ class EditorWindow extends BaseWindow {
 
     appMenu.addRecentlyUsedDocument(pathname)
     if (file.kind === 'html') {
-      browserWindow!.webContents.send('mt::open-html-tab', file.doc, file.selected)
+      browserWindow!.webContents.send('mt::open-html-tab', file.doc, file.selected, file.forceNew)
     } else {
       browserWindow!.webContents.send('mt::open-new-tab', file.doc, file.options, file.selected)
     }
