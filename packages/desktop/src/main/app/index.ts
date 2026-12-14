@@ -17,6 +17,7 @@ import type { BrowserWindowConstructorOptions } from 'electron'
 import { HTML_EXTENSIONS, isChildOfDirectory, MARKDOWN_EXTENSIONS } from 'common/filesystem/paths'
 import { isFile2 } from 'common/filesystem'
 import type { IUserPreferences } from '@shared/types/preferences'
+import type { OpenFileOptions } from '@shared/types/files'
 import { isLinux, isOsx, isWindows } from '../config'
 import parseArgs from '../cli/parser'
 import { normalizeAndResolvePath } from '../filesystem'
@@ -943,7 +944,7 @@ class App {
       this._openSettingsWindow(category)
     })
 
-    onInternalChannel('app-open-file-by-id', (windowId: number, filePath: string) => {
+    onInternalChannel('app-open-file-by-id', (windowId: number, filePath: string, options?) => {
       const openFilesInNewWindow =
         this._accessor.preferences.getItem<boolean>('openFilesInNewWindow')
       if (openFilesInNewWindow) {
@@ -951,7 +952,7 @@ class App {
       } else {
         const editor = this._getEditorWindowById(windowId)
         if (editor) {
-          editor.openTab(filePath, {}, true)
+          editor.openTab(filePath, {}, true, options as OpenFileOptions | undefined)
         } else {
           // The focused window is not an editor (e.g. welcome/about): open a new one.
           this._createEditorWindow(null, [filePath])

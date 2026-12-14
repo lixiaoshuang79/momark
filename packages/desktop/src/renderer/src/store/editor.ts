@@ -1124,8 +1124,8 @@ export const useEditorStore = defineStore('editor', {
         }
       )
 
-      window.electron.ipcRenderer.on('mt::open-html-tab', (_, doc, selected) => {
-        this.NEW_HTML_TAB({ doc, selected })
+      window.electron.ipcRenderer.on('mt::open-html-tab', (_, doc, selected, forceNew) => {
+        this.NEW_HTML_TAB({ doc, selected, forceNew })
       })
 
       window.electron.ipcRenderer.on(
@@ -1236,8 +1236,11 @@ export const useEditorStore = defineStore('editor', {
         this.toc = []
       }
 
+      // 同一路径可能开着多个标签（md 正文链接按「另开一页」语义可重复打开）：
+      // 还有其它标签在用时不能通知主进程撤登记，否则剩下那页的磁盘变更横幅失效。
       const { pathname } = file
-      if (pathname) {
+      const stillOpen = this.tabs.some((t) => window.fileUtils.isSamePathSync(t.pathname, pathname))
+      if (pathname && !stillOpen) {
         window.electron.ipcRenderer.send('mt::window-tab-closed', pathname)
       }
       debouncedSendBufferedState()
@@ -1296,11 +1299,14 @@ export const useEditorStore = defineStore('editor', {
         const closed = this.tabs[index]
         const { pathname } = closed ?? { pathname: '' }
 
-        if (pathname) {
+        this.tabs.splice(index, 1)
+        // 同路径还有别的标签在用时保留主进程登记（见 FORCE_CLOSE_TAB）。
+        const stillOpen = this.tabs.some((t) =>
+          window.fileUtils.isSamePathSync(t.pathname, pathname)
+        )
+        if (pathname && !stillOpen) {
           window.electron.ipcRenderer.send('mt::window-tab-closed', pathname)
         }
-
-        this.tabs.splice(index, 1)
         // 引擎自写标记同生共死（见 FORCE_CLOSE_TAB）。
         engineWrittenMarkdown.delete(id)
         if (closed && isHtmlTab(closed)) useHtmlTabsStore().DROP(id)
@@ -1558,26 +1564,32 @@ export const useEditorStore = defineStore('editor', {
      * 以只读 html 标签打开一个页面，返回标签 id。骨架同 `NEW_TAB_WITH_CONTENT`：
      * 同路径已打开就切过去；`pathname` 为空的是内嵌块快照，每次都新建。
      * `title` / `origin` 只用于快照标签：显示名与「来自哪篇文档」（文件标签用文件名）。
+     * `forceNew`：跳过去重，同路径也再建一个标签——md 正文链接走这条，点击要的是
+     * 「另开一页」，切走当前文档会看起来像被目标页面顶替。
      */
     NEW_HTML_TAB({
       doc,
       selected = true,
       title,
-      origin
+      origin,
+      forceNew = false
     }: {
       doc: HtmlFileDocument
       selected?: boolean
       title?: string
       origin?: string
+      forceNew?: boolean
     }): string {
       const { pathname } = doc
       if (pathname) {
-        const existingTab = this.tabs.find((t) =>
-          window.fileUtils.isSamePathSync(t.pathname, pathname)
-        )
-        if (existingTab) {
-          if (selected) this.UPDATE_CURRENT_FILE(existingTab)
-          return existingTab.id
+        if (!forceNew) {
+          const existingTab = this.tabs.find((t) =>
+            window.fileUtils.isSamePathSync(t.pathname, pathname)
+          )
+          if (existingTab) {
+            if (selected) this.UPDATE_CURRENT_FILE(existingTab)
+            return existingTab.id
+          }
         }
         window.electron.ipcRenderer.send('mt::window-add-file-path', pathname)
       }

@@ -34,7 +34,7 @@ import { writeMarkdownFile } from '../../filesystem/markdown'
 import { getPath, getRecommendTitleFromMarkdownString } from '../../utils'
 import pandoc from '../../utils/pandoc'
 import { t } from '../../i18n'
-import type { HtmlFileDocument, UnsavedFile } from '@shared/types/files'
+import type { HtmlFileDocument, OpenFileOptions, UnsavedFile } from '@shared/types/files'
 
 type Win = BrowserWindow | null | undefined
 
@@ -851,7 +851,9 @@ ipcMain.on('mt::format-link-click', async (e, { data, dirname }: FormatLinkPaylo
     if (isMarkdownFile(pathname) || isHtmlFile(pathname)) {
       const innerWin = BrowserWindow.fromWebContents(e.sender)
       if (innerWin) {
-        openFileOrFolder(innerWin, pathname)
+        // 正文里的链接 = 用户要另开一个视图：.html 目标每次点都新建只读标签，
+        // 不切到已打开的同类标签（否则当前文档看起来被它顶替）。
+        openFileOrFolder(innerWin, pathname, { forceNewHtmlTab: true })
       }
     } else {
       // A link in an untrusted document could point at a co-located script or
@@ -1061,10 +1063,14 @@ export const openFolder = async (win: BrowserWindow | null): Promise<void> => {
   }
 }
 
-export const openFileOrFolder = (win: BrowserWindow, pathname: string): void => {
+export const openFileOrFolder = (
+  win: BrowserWindow,
+  pathname: string,
+  options?: OpenFileOptions
+): void => {
   const resolvedPath = normalizeAndResolvePath(pathname)
   if (isFile(resolvedPath)) {
-    ipcMain.emit('app-open-file-by-id', win.id, resolvedPath)
+    ipcMain.emit('app-open-file-by-id', win.id, resolvedPath, options)
   } else if (isDirectory(resolvedPath)) {
     ipcMain.emit('app-open-directory-by-id', win.id, resolvedPath)
   } else {

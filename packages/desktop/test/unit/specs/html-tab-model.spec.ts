@@ -89,6 +89,22 @@ describe('NEW_HTML_TAB', () => {
     expect(store.currentFile?.id).toBe(id)
   })
 
+  it('forceNew opens another tab for the same path (in-document link semantics)', () => {
+    const store = useEditorStore()
+    const md = seedMarkdown(store)
+    const first = store.NEW_HTML_TAB({ doc, selected: false })
+    expect(store.currentFile?.id).toBe(md.id)
+
+    const second = store.NEW_HTML_TAB({ doc, forceNew: true })
+
+    expect(second).not.toBe(first)
+    expect(store.tabs.filter((t) => isHtmlTab(t))).toHaveLength(2)
+    expect(store.currentFile?.id).toBe(second)
+    // The md tab must survive untouched.
+    expect(store.tabs.find((t) => t.id === md.id)).toBeTruthy()
+    expect(ipc.send).toHaveBeenCalledWith('mt::window-add-file-path', '/p/proto.html')
+  })
+
   it('block snapshots (no path) always get a new tab, titled by the caller', () => {
     const store = useEditorStore()
     seedMarkdown(store)
